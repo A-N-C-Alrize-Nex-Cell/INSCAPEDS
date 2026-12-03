@@ -1,6 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { MapPin, Mail, Phone, Clock, Check, Plus, X } from "lucide-react";
+import { MapPin, Mail, Phone, Clock, Check, Plus, X, LocateFixed } from "lucide-react";
 import { useLenis } from "@studio-freight/react-lenis";
 import {
   fadeUp,
@@ -24,7 +24,41 @@ export default function Contact() {
   const [status, setStatus] = useState("idle");
   const [showModal, setShowModal] = useState(false);
   const [isMapInteractive, setIsMapInteractive] = useState(false);
+  const [isCtrlHeld, setIsCtrlHeld] = useState(false);
+  const [mapResetKey, setMapResetKey] = useState(0);
+  const mapContainerRef = useRef(null);
   const lenis = useLenis();
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === "Control" || e.ctrlKey) {
+        setIsCtrlHeld(true);
+      }
+    };
+    const onKeyUp = (e) => {
+      if (e.key === "Control" || !e.ctrlKey) {
+        setIsCtrlHeld(false);
+      }
+    };
+    const onBlur = () => setIsCtrlHeld(false);
+    const onPointerDownOutside = (e) => {
+      if (mapContainerRef.current && !mapContainerRef.current.contains(e.target)) {
+        setIsMapInteractive(false);
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onBlur);
+    window.addEventListener("pointerdown", onPointerDownOutside);
+
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", onBlur);
+      window.removeEventListener("pointerdown", onPointerDownOutside);
+    };
+  }, []);
 
   useEffect(() => {
     if (lenis) {
@@ -320,40 +354,68 @@ export default function Contact() {
       </section>
 
       {/* GOOGLE MAP */}
-      <motion.div
-        variants={fadeUp}
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true, margin: "-80px" }}
-        className="w-full h-[400px] md:h-[450px] lg:h-[550px] overflow-hidden relative group border-t border-ink-200/60"
-        onMouseLeave={() => setIsMapInteractive(false)}
+      <div
+        ref={mapContainerRef}
+        onMouseLeave={() => {
+          setIsMapInteractive(false);
+          if (document.activeElement?.tagName === "IFRAME") {
+            document.activeElement.blur();
+          }
+        }}
+        className="w-full h-[400px] sm:h-[420px] md:h-[450px] lg:h-[550px] overflow-hidden relative group border-t border-ink-200/60"
       >
         <div
-          className="absolute inset-0"
+          className="w-full h-full bg-[#e5e3df]"
           style={{
             filter: "invert(0.9) hue-rotate(180deg) brightness(0.7) saturate(0.9)",
           }}
         >
           <iframe
+            key={mapResetKey}
             src="https://maps.google.com/maps?q=Inscape%20Design%20Studio%20BA%2091%20BA%20Block%20Sector%201%20Bidhannagar%20Kolkata%20West%20Bengal%20700064&t=&z=16&ie=UTF8&iwloc=&output=embed"
             width="100%"
             height="100%"
-            style={{ border: 0 }}
-            allowFullScreen=""
-            loading="lazy"
+            style={{
+              border: 0,
+              width: "100%",
+              height: "100%",
+              minWidth: "100%",
+              minHeight: "100%",
+            }}
+            allowFullScreen
+            allow="fullscreen"
+            loading="eager"
             referrerPolicy="no-referrer-when-downgrade"
             title="Inscape Design Studio Map"
-            className={`absolute inset-0 ${!isMapInteractive ? "pointer-events-none" : ""}`}
+            className="w-full h-full block pointer-events-auto"
           ></iframe>
         </div>
 
-        {!isMapInteractive && (
+        {/* Allows smooth Contact page mouse scrolling over the map while passing through bottom-right fullscreen & Ctrl+scroll */}
+        {!isMapInteractive && !isCtrlHeld && (
           <div
-            className="absolute inset-0 z-10 cursor-pointer"
             onClick={() => setIsMapInteractive(true)}
+            className="absolute inset-0 z-10 cursor-pointer"
+            style={{
+              clipPath:
+                "polygon(0% 0%, 100% 0%, 100% calc(100% - 70px), calc(100% - 60px) calc(100% - 70px), calc(100% - 60px) 100%, 0% 100%)",
+            }}
           />
         )}
-      </motion.div>
+
+        <button
+          type="button"
+          onClick={() => setMapResetKey((k) => k + 1)}
+          title="Center map on Inscape Design Studio"
+          aria-label="Center map on Inscape Design Studio"
+          className="group/recenter absolute bottom-[74px] right-[10px] z-20 w-10 h-10 rounded-full bg-[#242424]/95 hover:bg-[#31682c] text-white border border-white/15 shadow-lg flex items-center justify-center transition-all duration-200 active:scale-95 cursor-pointer"
+        >
+          <LocateFixed size={18} />
+          <span className="pointer-events-none absolute right-12 whitespace-nowrap rounded-md bg-[#1C1B18]/95 px-2.5 py-1 text-xs font-medium text-white shadow-md border border-white/10 opacity-0 transition-opacity duration-200 group-hover/recenter:opacity-100">
+            Inscape Design Studio
+          </span>
+        </button>
+      </div>
 
       {/* SUBMISSION SUCCESS POPUP MODAL */}
       <AnimatePresence>

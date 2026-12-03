@@ -116,7 +116,7 @@ export default function Footer() {
               href="https://alrizenexcell.com/"
               target="_blank"
               rel="noopener noreferrer"
-              className="underline hover:text-sand-200 transition-colors"
+              className="text-base font-bold underline hover:text-sand-200 transition-colors"
             >
               Alrize Nex Cell
             </a>
