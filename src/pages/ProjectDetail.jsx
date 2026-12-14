@@ -117,7 +117,7 @@ export default function ProjectDetail() {
   const project = driveReady && driveProject
     ? {
         id: driveProject.id,
-        title: driveProject.title,
+        title: driveProject.detailTitle || driveProject.title,
         location: driveProject.location,
         status: driveProject.status || (driveProject.year ? `Completed ${driveProject.year}` : "Completed 2022"),
         area: driveProject.area,
@@ -240,11 +240,24 @@ export default function ProjectDetail() {
             </div>
           </div>
 
-          {/* RIGHT COLUMN: BALANCED DESCRIPTION IN TWO SEPARATE COLUMNS */}
+          {/* RIGHT COLUMN: DESCRIPTION ADAPTIVE TO TEXT LENGTH (NO "Description:" LABEL) */}
           {descParagraphs.length > 0 && (
-            <div className="lg:col-span-8 columns-1 md:columns-2 gap-4 md:gap-6 text-ink-700 text-xs sm:text-[13px] md:text-sm leading-relaxed font-sans tracking-tight pt-0.5 text-justify">
+            <div
+              className={`lg:col-span-8 ${
+                descParagraphs.length === 1 && project.description.length < 180
+                  ? "columns-1"
+                  : "columns-1 md:columns-2 gap-4 md:gap-6"
+              } text-ink-700 text-xs sm:text-[13px] md:text-sm leading-relaxed font-sans tracking-tight pt-0.5 text-justify`}
+            >
               {descParagraphs.map((para, i) => (
-                <p key={i} className="whitespace-pre-line break-inside-avoid mb-3 last:mb-0">{para}</p>
+                <p
+                  key={i}
+                  className={`whitespace-pre-line ${
+                    descParagraphs.length > 1 ? "break-inside-avoid" : ""
+                  } mb-3 last:mb-0`}
+                >
+                  {para}
+                </p>
               ))}
             </div>
           )}
@@ -266,7 +279,7 @@ export default function ProjectDetail() {
           }, 0);
 
           return (
-            <div key={r} className="flex justify-start gap-3">
+            <div key={r} className="grid grid-cols-2 md:grid-cols-4 gap-3">
               {row.map((slot, i) => {
                 if (slot.type === "pair") {
                   const firstIdx = allImages.findIndex((img) => img.src === slot.items[0]?.src);
@@ -274,8 +287,7 @@ export default function ProjectDetail() {
                   return (
                     <div
                       key={i}
-                      className="h-56 sm:h-64 md:h-72 shrink-0 grow-0 flex gap-1 bg-sand-200 overflow-hidden"
-                      style={{ width: "calc((100% - 36px) / 4)" }}
+                      className="h-48 sm:h-64 md:h-72 flex gap-1 bg-sand-200 overflow-hidden"
                     >
                       {slot.items.map((item, j) => {
                         const targetIdx = j === 0 ? firstIdx : secondIdx;
@@ -304,8 +316,7 @@ export default function ProjectDetail() {
                   <div
                     key={i}
                     onClick={() => setLightboxIndex(targetIdx >= 0 ? targetIdx : 0)}
-                    className="h-56 sm:h-64 md:h-72 shrink-0 grow-0 bg-sand-200 overflow-hidden cursor-pointer group"
-                    style={{ width: "calc((100% - 36px) / 4)" }}
+                    className="h-48 sm:h-64 md:h-72 bg-sand-200 overflow-hidden cursor-pointer group"
                   >
                     <ResilientImage
                       src={slot.item.src}

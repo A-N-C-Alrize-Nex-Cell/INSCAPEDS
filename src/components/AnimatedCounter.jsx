@@ -11,7 +11,7 @@ export default function AnimatedCounter({ valueText }) {
   });
   const isInView = useInView(ref, { margin: "-50px" });
 
-  const match = valueText.match(/^(\d+[^\sa-zA-Z]*)\s*(.*)$/);
+  const match = valueText.match(/^(\S+)\s*(.*)$/);
   const counterStr = match && match[1] ? match[1] : valueText;
   const unit = match && match[2] ? match[2] : null;
 

@@ -11,9 +11,6 @@ import {
 import { useContactImages } from "../hooks/useDrive";
 import ResilientImage from "../components/ResilientImage";
 
-const FALLBACK_CONTACT_IMAGE =
-  "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1200&q=80";
-
 export default function Contact() {
   const [form, setForm] = useState({
     name: "",
@@ -86,7 +83,7 @@ export default function Contact() {
   // the folder can hold other reference/inspiration images too.
   const featuredImage =
     driveImages?.find((img) => /contact/i.test(img.name)) || driveImages?.[0];
-  const featuredImageSrc = featuredImage?.src || FALLBACK_CONTACT_IMAGE;
+  const featuredImageSrc = featuredImage?.src || "";
   const featuredImageCandidates = featuredImage?.srcCandidates;
 
   const handleChange = (e) => {
@@ -160,13 +157,12 @@ export default function Contact() {
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true }}
-            className="lg:col-span-6 xl:col-span-6 w-full h-[380px] md:h-[480px] lg:h-[560px] pl-0 ml-0 overflow-hidden"
+            className="lg:col-span-6 xl:col-span-6 w-full h-[380px] md:h-[480px] lg:h-[560px] pl-0 ml-0 overflow-hidden bg-sand-200/40"
           >
             <ResilientImage
               src={featuredImageSrc}
               candidates={featuredImageCandidates}
               alt="Studio contact featured image"
-              fallbackSrc={FALLBACK_CONTACT_IMAGE}
               className="w-full h-full object-cover"
             />
           </motion.div>

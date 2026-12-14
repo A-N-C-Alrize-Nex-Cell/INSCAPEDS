@@ -227,48 +227,39 @@ export default function About() {
           viewport={{ once: true, margin: "-80px" }}
           className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-8"
         >
-          {displayTeam.map((member, i) => {
-            const teamImagesList = displayTeam.map((m) => ({
-              src: m.src || m.image,
-              candidates: m.srcCandidates || (m.src || m.image ? [m.src || m.image] : []),
-              alt: m.name,
-            }));
+          {displayTeam.map((member, i) => (
+            <motion.div
+              key={i}
+              variants={staggerItem}
+              className="group relative aspect-square overflow-hidden bg-ink-100 rounded-sm"
+            >
+              {member.src ? (
+                <ResilientImage
+                  src={member.src}
+                  candidates={member.srcCandidates}
+                  alt={member.name}
+                  className="w-full h-full object-cover grayscale group-hover:grayscale-0 group-hover:scale-105 transition-all duration-700"
+                />
+              ) : (
+                <img
+                  src={member.image}
+                  alt={member.name}
+                  className="w-full h-full object-cover grayscale group-hover:grayscale-0 group-hover:scale-105 transition-all duration-700"
+                />
+              )}
 
-            return (
-              <motion.div
-                key={i}
-                variants={staggerItem}
-                onClick={() => openLightbox(teamImagesList, i)}
-                className="group cursor-pointer relative aspect-square overflow-hidden bg-ink-100 rounded-sm"
-              >
-                {member.src ? (
-                  <ResilientImage
-                    src={member.src}
-                    candidates={member.srcCandidates}
-                    alt={member.name}
-                    className="w-full h-full object-cover grayscale group-hover:grayscale-0 group-hover:scale-105 transition-all duration-700"
-                  />
-                ) : (
-                  <img
-                    src={member.image}
-                    alt={member.name}
-                    className="w-full h-full object-cover grayscale group-hover:grayscale-0 group-hover:scale-105 transition-all duration-700"
-                  />
-                )}
+              {/* Dark gradient overlay for text readability: always visible on mobile dimensions, hover-only on desktop */}
+              <div className="absolute inset-0 bg-gradient-to-t from-ink-900/90 via-ink-900/25 md:via-ink-900/20 to-transparent opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-500" />
 
-                {/* Dark gradient overlay for text readability, visible only on hover */}
-                <div className="absolute inset-0 bg-gradient-to-t from-ink-900/90 via-ink-900/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-
-                {/* Text content, animating in from bottom left */}
-                <div className="absolute bottom-0 left-0 p-5 md:p-6 translate-y-4 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-500 flex flex-col justify-end">
-                  <h3 className="font-serif text-lg md:text-xl text-sand-50">{member.name}</h3>
-                  <p className="text-[10px] md:text-xs text-sand-300 uppercase tracking-widest mt-1">
-                    {member.designation || member.role}
-                  </p>
-                </div>
-              </motion.div>
-            );
-          })}
+              {/* Text content: fixed visible on mobile dimensions, animating in on hover on desktop */}
+              <div className="absolute bottom-0 left-0 right-0 p-3 sm:p-4 md:p-6 translate-y-0 opacity-100 md:translate-y-4 md:opacity-0 md:group-hover:translate-y-0 md:group-hover:opacity-100 transition-all duration-500 flex flex-col justify-end">
+                <h3 className="font-serif text-sm sm:text-base md:text-xl leading-tight text-sand-50">{member.name}</h3>
+                <p className="text-[9px] sm:text-[10px] md:text-xs text-sand-300 uppercase tracking-widest mt-1 leading-snug">
+                  {member.designation || member.role}
+                </p>
+              </div>
+            </motion.div>
+          ))}
         </motion.div>
       </section>
 

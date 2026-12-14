@@ -18,15 +18,15 @@ import { getPublicationMetadata } from "../data/publicationMetadata";
 import { getAwardMetadata } from "../data/awardMetadata";
 
 const staticAwardImages = [
-  "/awards/award1.jpg",
-  "/awards/award2.jpg",
-  "/awards/award3.jpg",
-  "/awards/award4.jpg",
-  "/awards/award5.jpg",
-  "/awards/award6.jpg",
-  "/awards/award7.jpg",
-  "/awards/award1.jpg",
-  "/awards/award9.jpg",
+  "/award-images/award1.jpg",
+  "/award-images/award2.jpg",
+  "/award-images/award3.jpg",
+  "/award-images/award4.jpg",
+  "/award-images/award5.jpg",
+  "/award-images/award6.jpg",
+  "/award-images/award7.jpg",
+  "/award-images/award1.jpg",
+  "/award-images/award9.jpg",
 ];
 
 const AWARD_FOLDER_CANDIDATES = [
@@ -48,7 +48,7 @@ const PUBLICATION_FOLDER_CANDIDATES = [
 ];
 
 const fallbackPublications = [
-  "/awards/landscape_publication.jpg",
+  "/award-images/landscape_publication.jpg",
   "https://images.unsplash.com/photo-1544928147-79a2dbc1f389?auto=format&fit=crop&w=400&q=80",
   "https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=400&q=80",
   "https://images.unsplash.com/photo-1589829085413-56de8ae18c73?auto=format&fit=crop&w=400&q=80",

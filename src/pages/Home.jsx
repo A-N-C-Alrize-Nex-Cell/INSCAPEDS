@@ -471,6 +471,7 @@ export default function Home() {
                       />
                     </div>
                   ))}
+
                 </div>
               ) : null}
             </div>
@@ -483,7 +484,7 @@ export default function Home() {
               initial="hidden"
               whileInView="visible"
               viewport={{ once: true, margin: "-80px" }}
-              className="grid grid-cols-2 md:grid-cols-4 gap-6"
+              className="grid grid-cols-1 sm:grid-cols-3 gap-8 sm:gap-6"
             >
               {stats.map((stat) => (
                 <motion.div

@@ -18,9 +18,9 @@ const fallbackPublications = [
   {
     id: "pub-1",
     name: "Picture1.jpg",
-    src: "/awards/landscape_publication.jpg",
-    thumb: "/awards/landscape_publication.jpg",
-    candidates: [landscapeCover, "/awards/landscape_publication.jpg"],
+    src: "/award-images/landscape_publication.jpg",
+    thumb: "/award-images/landscape_publication.jpg",
+    candidates: [landscapeCover, "/award-images/landscape_publication.jpg"],
     title: "GLITZ ARCHITECTURE & INTERIORS",
     width: 1200,
     height: 800,

@@ -213,13 +213,13 @@ export const isVideo = (f) =>
   hasVideoExtension(f?.name);
 
 /** File names (case-insensitive) checked for per-project text metadata. */
-const INFO_FILE_NAMES = ["info.txt", "info.md", "readme.txt"];
+const INFO_FILE_NAMES = ["info.txt", "info.txt.txt", "info.md", "readme.txt"];
 
 /** File names (case-insensitive) checked for publication/award cover metadata. */
 export const COVER_FILE_NAMES = ["cover.txt", "cover.txt.txt", "cover.text", "cover.md"];
 
-/** Fetch a small text file's raw content (e.g. a project's info.txt or cover.txt). */
-async function fetchFileText(fileId) {
+/** Fetch a small text file's raw content (e.g. a project's DP.txt, cover.txt, or info.txt). */
+async function fetchFileText(fileId, mimeType = "") {
   if (!fileId) return "";
   const cacheKey = `drive:${CACHE_VERSION}:text:${fileId}`;
   const cached = cacheGet(cacheKey);
@@ -236,16 +236,23 @@ async function fetchFileText(fileId) {
     return inflightText.get(fileId);
   }
 
+  const isGoogleDoc = mimeType === "application/vnd.google-apps.document";
+
   const p = (async () => {
     // Robust candidate download URLs for public files:
-    // 1. Google Drive API files.get endpoint with alt=media (works cleanly with CORS in browser)
-    // 2. Direct usercontent CDN fallback
+    // 1. Google Drive API files.get (or /export for native Google Docs)
+    // 2. Direct usercontent CDN / export fallback
     // 3. Google Drive /uc download endpoint fallback
-    const urls = [
-      DRIVE_CONFIG.apiKey ? `${API}/${fileId}?alt=media&key=${DRIVE_CONFIG.apiKey}&supportsAllDrives=true` : null,
-      `https://drive.usercontent.google.com/download?id=${fileId}&export=download`,
-      `https://drive.google.com/uc?export=download&id=${fileId}`,
-    ].filter(Boolean);
+    const urls = isGoogleDoc
+      ? [
+          DRIVE_CONFIG.apiKey ? `${API}/${fileId}/export?mimeType=text/plain&key=${DRIVE_CONFIG.apiKey}&supportsAllDrives=true` : null,
+          `https://docs.google.com/document/d/${fileId}/export?format=txt`,
+        ].filter(Boolean)
+      : [
+          DRIVE_CONFIG.apiKey ? `${API}/${fileId}?alt=media&key=${DRIVE_CONFIG.apiKey}&supportsAllDrives=true` : null,
+          `https://drive.usercontent.google.com/download?id=${fileId}&export=download`,
+          `https://drive.google.com/uc?export=download&id=${fileId}`,
+        ].filter(Boolean);
 
     for (const url of urls) {
       try {
@@ -277,17 +284,18 @@ async function fetchFileText(fileId) {
 }
 
 /**
- * Parse an info.txt's "Key: value" lines into { location, area, description }.
+ * Parse an info.txt's "Key: value" lines into { title, location, area, status, year, description }.
  * `Description:` (and anything after it, blank lines included) is read to the
  * end of the file so a description can span multiple lines/paragraphs.
  *
+ *   Title: HSB Joypur
+ *   Status: Completed 2025
+ *   Area: 10.5 Acres
  *   Location: Kolaghat, West Bengal
- *   Area: 3.2 Acres
  *   Description: A riverside hospitality project blending ...
- *     ... second paragraph continues here.
  */
 export function parseProjectInfo(text) {
-  const info = { location: "", area: "", year: "", description: "" };
+  const info = { title: "", location: "", area: "", status: "", year: "", description: "" };
   if (!text) return info;
 
   const lines = String(text).split(/\r?\n/);
@@ -296,14 +304,21 @@ export function parseProjectInfo(text) {
 
   for (const raw of lines) {
     const line = raw.trim();
-    const m = !inDescription && line.match(/^(location|area|year|description)\s*:\s*(.*)$/i);
+    const m =
+      !inDescription &&
+      line.match(/^(title|project(?:\s*name)?|name|location|area|size|status|year|description)\s*:\s*(.*)$/i);
     if (m) {
-      const key = m[1].toLowerCase();
-      if (key === "description") {
+      const rawKey = m[1].toLowerCase().replace(/\s+/g, "");
+      const val = m[2].trim();
+      if (rawKey === "description") {
         inDescription = true;
-        if (m[2]) descLines.push(m[2]);
+        if (val) descLines.push(val);
+      } else if (rawKey === "title" || rawKey === "project" || rawKey === "projectname" || rawKey === "name") {
+        info.title = val;
+      } else if (rawKey === "size") {
+        if (!info.area) info.area = val;
       } else {
-        info[key] = m[2].trim();
+        info[rawKey] = val;
       }
     } else if (inDescription) {
       descLines.push(line);
@@ -311,6 +326,55 @@ export function parseProjectInfo(text) {
   }
 
   info.description = descLines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  return info;
+}
+
+/**
+ * Parse a project card caption file (DP.txt / DP.cover.txt / cover.txt) placed
+ * alongside DP.jpg inside a Drive project folder.
+ *
+ * Supports the 3-line format:
+ *   Title: HSB Joypur
+ *   Status: Completed 2025
+ *   Area: 10.5 Acres
+ */
+export function parseProjectCoverInfo(text) {
+  const info = { title: "", status: "", area: "", location: "", year: "" };
+  if (!text) return info;
+
+  const lines = String(text)
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  const unkeyed = [];
+  for (const line of lines) {
+    const colonIdx = line.indexOf(":");
+    if (colonIdx > -1) {
+      const rawKey = line.slice(0, colonIdx).trim().toLowerCase().replace(/\s+/g, "");
+      const val = line.slice(colonIdx + 1).trim();
+      if (!val) continue;
+
+      if (rawKey === "title" || rawKey === "project" || rawKey === "projectname" || rawKey === "name") {
+        info.title = val;
+      } else if (rawKey === "status") {
+        info.status = val;
+      } else if (rawKey === "area" || rawKey === "size") {
+        info.area = val;
+      } else if (rawKey === "location") {
+        info.location = val;
+      } else if (rawKey === "year") {
+        info.year = val;
+      }
+    } else {
+      unkeyed.push(line);
+    }
+  }
+
+  if (!info.title && unkeyed[0]) info.title = unkeyed[0];
+  if (!info.status && unkeyed[1]) info.status = unkeyed[1];
+  if (!info.area && unkeyed[2]) info.area = unkeyed[2];
+
   return info;
 }
 
@@ -1668,19 +1732,76 @@ export async function projectImages(folderId) {
 export async function projectDetails(folderId, titleHint = "") {
   const kids = await listChildren(folderId);
   const images = kids.filter(isImage).map((f) => toImage(f, { width: DRIVE_CONFIG.imageWidth }));
+  const cover = pickCover(images);
+
+  // Check for Dp.txt / DP.txt / cover.txt / Cover.txt only (never info.txt) for Projects page cards
+  const isTextCandidate = (f) => !isFolder(f) && !isImage(f) && !isVideo(f);
+  const dpNames = ["dp.txt", "dp.txt.txt", "dp.cover.txt", "dp.text", "dp.md"];
+  const coverTextFile =
+    kids.find(
+      (f) =>
+        isTextCandidate(f) &&
+        (dpNames.includes(f.name.trim().toLowerCase()) ||
+          (f.mimeType === "application/vnd.google-apps.document" &&
+            f.name.trim().toLowerCase() === "dp"))
+    ) ||
+    kids.find(
+      (f) =>
+        isTextCandidate(f) &&
+        (COVER_FILE_NAMES.includes(f.name.trim().toLowerCase()) ||
+          (f.mimeType === "application/vnd.google-apps.document" &&
+            f.name.trim().toLowerCase() === "cover"))
+    );
+
   const infoFile = kids.find(
-    (f) => !isFolder(f) && INFO_FILE_NAMES.includes(f.name.trim().toLowerCase())
+    (f) =>
+      !isFolder(f) &&
+      !isImage(f) &&
+      !isVideo(f) &&
+      (INFO_FILE_NAMES.includes(f.name.trim().toLowerCase()) ||
+        (f.mimeType === "application/vnd.google-apps.document" &&
+          f.name.trim().toLowerCase() === "info"))
   );
-  const info = parseProjectInfo(infoFile ? await fetchFileText(infoFile.id) : "");
+
+  const [coverText, fetchedInfoText] = await Promise.all([
+    coverTextFile ? fetchFileText(coverTextFile.id, coverTextFile.mimeType) : Promise.resolve(""),
+    infoFile && infoFile.id !== coverTextFile?.id
+      ? fetchFileText(infoFile.id, infoFile.mimeType)
+      : Promise.resolve(""),
+  ]);
+  const infoText = infoFile?.id === coverTextFile?.id ? coverText : fetchedInfoText;
+
+  const coverInfo = parseProjectCoverInfo(coverText);
+  const info = parseProjectInfo(infoText);
   const meta = getProjectMetadata(titleHint) || {};
 
+  // Card caption metadata under DP.jpg on Projects page (strictly from DP.txt / cover.txt)
+  const driveCardTitle = coverInfo.title || "";
+  const driveStatus =
+    coverInfo.status ||
+    (coverInfo.year ? `Completed ${coverInfo.year}` : "");
+  const driveArea = coverInfo.area || "";
+
+  // Detail page metadata (strictly from info.txt + projectMetadata fallback — never overwritten by DP.txt)
+  const resolvedYear =
+    info.year || meta.status?.match(/\d{4}/)?.[0] || "2022";
+  const resolvedStatus =
+    info.status ||
+    (info.year ? `Completed ${info.year}` : "") ||
+    meta.status ||
+    "Completed 2022";
+
   return {
-    cover: pickCover(images),
+    driveCardTitle,
+    driveStatus,
+    driveArea,
+    detailTitle: info.title || "",
+    cover,
     gallery: images,
     location: info.location || meta.location || "",
     area: info.area || meta.area || "",
-    status: info.status || meta.status || (info.year ? `Completed ${info.year}` : "Completed 2022"),
-    year: info.year || meta.status?.match(/\d{4}/)?.[0] || "2022",
+    status: resolvedStatus,
+    year: resolvedYear,
     description: info.description || meta.description || "",
   };
 }

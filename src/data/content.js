@@ -171,10 +171,9 @@ export const principles = [
 ];
 
 export const stats = [
-  { value: "100+ Acres", label: "Total Area We Have Covered" },
-  { value: "75+", label: "Clients" },
-  { value: "25000+", label: "Trees & Shrubs Planted" },
+  { value: "1000+ Hector", label: "We Have Designed" },
   { value: "24", label: "Cities" },
+  { value: "965k+", label: "Trees Planted" },
 ];
 
 export const awards = [
